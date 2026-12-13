@@ -1,0 +1,6 @@
+[build]
+  command = "npm run build"
+  # Vite (laravel-vite-plugin) writes compiled assets to public/build.
+  # Publishing the whole public/ folder keeps the /build/... asset URLs from the
+  # Vite manifest intact and also ships favicon.ico, robots.txt and images/.
+  publish = "public"
