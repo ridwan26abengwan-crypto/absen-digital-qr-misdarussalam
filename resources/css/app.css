@@ -1,0 +1,92 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --color-navy-900: #102642;
+    --color-navy-800: #17365D;
+    --color-navy-700: #1E4678;
+    --color-emerald-mi: #087F5B;
+    --color-emerald-mi-dark: #066347;
+    --color-soft-green: #EAF5EF;
+    --color-gold-accent: #D6AD55;
+    --color-gold-light: #F7EED7;
+    --color-surface: #F5F8F7;
+}
+
+@layer base {
+    body {
+        font-family: var(--font-sans);
+        background-color: #F5F8F7;
+        color: #17365D;
+        -webkit-font-smoothing: antialiased;
+    }
+}
+
+/* Minimalist Islamic Geometric Pattern */
+.islamic-pattern {
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23D6AD55' stroke-opacity='0.14' stroke-width='1'%3E%3Cpath d='M30 4L37.6 22.4L56 30L37.6 37.6L30 56L22.4 37.6L4 30L22.4 22.4Z'/%3E%3Crect x='15' y='15' width='30' height='30' transform='rotate(45 30 30)'/%3E%3Ccircle cx='30' cy='30' r='6'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.islamic-pattern-subtle {
+    background-image: url("data:image/svg+xml,%3Csvg width='48' height='48' viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23087F5B' stroke-opacity='0.05' stroke-width='1'%3E%3Cpath d='M24 3L30 18L45 24L30 30L24 45L18 30L3 24L18 18Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Card & Smooth Transitions */
+.mi-card {
+    background-color: #FFFFFF;
+    border: 1px solid rgba(23, 54, 93, 0.08);
+    border-radius: 1rem;
+    box-shadow: 0 4px 20px -4px rgba(23, 54, 93, 0.06);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mi-card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -6px rgba(23, 54, 93, 0.11);
+}
+
+/* Loading Skeleton Shimmer */
+@keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+.skeleton {
+    background: linear-gradient(90deg, #e8efec 25%, #f3f7f5 50%, #e8efec 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+}
+
+/* Scanner Laser Line Animation */
+@keyframes scanline {
+    0%, 100% { transform: translateY(0%); opacity: 0.7; }
+    50% { transform: translateY(220px); opacity: 1; }
+}
+.scan-laser {
+    animation: scanline 2.4s ease-in-out infinite;
+}
+
+/* Smooth Page Fade */
+@keyframes pageFade {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.animate-page-enter {
+    animation: pageFade 0.28s ease-out;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    body {
+        background: #FFFFFF !important;
+    }
+}
