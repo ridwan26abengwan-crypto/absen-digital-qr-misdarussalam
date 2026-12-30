@@ -9,6 +9,8 @@ use App\Models\Student;
 use App\Models\StudentClassAssignment;
 use App\Services\AuditLogService;
 use App\Services\QrCodeService;
+use App\Services\StudentImportService;
+use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
@@ -274,7 +276,7 @@ class StudentController extends Controller
 
         $sample = ['20260701', '0151000701', 'Ahmad Zaki Mubarrak', 'L', 'Subang', '2016-05-14', 'Desa Pinangsari Kec. Ciasem', 'Bapak Ridwan', '081234567890', 'Kelas I'];
         foreach ($sample as $colIdx => $val) {
-            $sheet->getCell([$colIdx + 1, 2])->setValue($val);
+            $sheet->getCell([$colIdx + 1, 2])->setValueExplicit($val, DataType::TYPE_STRING);
         }
 
         foreach (range('A', 'J') as $col) {
@@ -289,7 +291,7 @@ class StudentController extends Controller
         ]);
     }
 
-    public function import(Request $request): RedirectResponse
+    public function import(Request $request, StudentImportService $importer): RedirectResponse
     {
         $request->validate([
             'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:5120'],
@@ -300,68 +302,22 @@ class StudentController extends Controller
             return back()->with('error', 'Tahun pelajaran aktif belum diatur.');
         }
 
-        $spreadsheet = IOFactory::load($request->file('file')->getRealPath());
-        $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+        try {
+            $result = $importer->import($request->file('file')->getRealPath(), $activeYear, Auth::id());
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
-        $imported = 0;
-        $skipped = 0;
-        $classrooms = Classroom::where('school_year_id', $activeYear->id)->get()->keyBy(fn ($c) => strtolower(trim($c->name)));
+        $skipped = count($result['skipped']);
+        $summary = "Import selesai: {$result['created']} peserta didik ditambahkan, {$result['updated']} diperbarui, {$skipped} dilewati.";
 
-        DB::transaction(function () use ($rows, $activeYear, $classrooms, &$imported, &$skipped) {
-            foreach ($rows as $index => $row) {
-                if ($index === 0) {
-                    continue; // Skip header
-                }
+        AuditLogService::record('student.imported', $summary);
 
-                $nis = trim((string) ($row[0] ?? ''));
-                $nisn = trim((string) ($row[1] ?? ''));
-                $fullName = trim((string) ($row[2] ?? ''));
+        if ($skipped > 0) {
+            $summary .= ' '.implode('; ', array_slice($result['skipped'], 0, 5)).($skipped > 5 ? '; dan lainnya.' : '.');
+        }
 
-                if ($nis === '' || $fullName === '') {
-                    continue;
-                }
-
-                if (Student::where('nis', $nis)->exists() || ($nisn !== '' && Student::where('nisn', $nisn)->exists())) {
-                    $skipped++;
-                    continue;
-                }
-
-                $genderRaw = strtoupper(trim((string) ($row[3] ?? 'L')));
-                $gender = in_array($genderRaw, ['L', 'P'], true) ? $genderRaw : 'L';
-                $className = strtolower(trim((string) ($row[9] ?? '')));
-                $classroom = $classrooms->get($className) ?? $classrooms->first();
-
-                $student = Student::create([
-                    'nis' => $nis,
-                    'nisn' => $nisn !== '' ? $nisn : null,
-                    'full_name' => $fullName,
-                    'gender' => $gender,
-                    'birth_place' => trim((string) ($row[4] ?? '')) ?: null,
-                    'birth_date' => ! empty($row[5]) ? date('Y-m-d', strtotime((string) $row[5])) : null,
-                    'address' => trim((string) ($row[6] ?? '')) ?: null,
-                    'parent_name' => trim((string) ($row[7] ?? '')) ?: null,
-                    'parent_phone' => trim((string) ($row[8] ?? '')) ?: null,
-                    'is_active' => true,
-                ]);
-
-                if ($classroom) {
-                    StudentClassAssignment::create([
-                        'student_id' => $student->id,
-                        'classroom_id' => $classroom->id,
-                        'school_year_id' => $activeYear->id,
-                        'is_active' => true,
-                        'assigned_at' => now(),
-                    ]);
-                }
-
-                $this->qrCodeService->issueForStudent($student, false, Auth::id());
-                $imported++;
-            }
-        });
-
-        AuditLogService::record('student.imported', "Import Excel siswa: {$imported} berhasil, {$skipped} dilewati (duplikat NIS/NISN).");
-
-        return back()->with('success', "Import selesai: {$imported} peserta didik ditambahkan, {$skipped} dilewati karena duplikat.");
+        return back()->with('success', $summary);
     }
 
     public function exportExcel(Request $request): StreamedResponse
@@ -380,12 +336,13 @@ class StudentController extends Controller
 
         $sheet->setCellValue('A1', $school->school_name);
         $sheet->setCellValue('A2', 'DATA PESERTA DIDIK - TAHUN PELAJARAN ' . ($activeYear?->label ?? '-'));
-        $sheet->mergeCells('A1:J1');
-        $sheet->mergeCells('A2:J2');
+        $sheet->mergeCells('A1:L1');
+        $sheet->mergeCells('A2:L2');
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
         $sheet->getStyle('A2')->getFont()->setBold(true)->setSize(11);
 
-        $headers = ['No', 'NIS', 'NISN', 'Nama Lengkap', 'L/P', 'Kelas', 'Tempat/Tgl Lahir', 'Orang Tua/Wali', 'No. Telepon', 'Status'];
+        // StudentImportService reads these headings, so an edited export can be imported again.
+        $headers = ['No', 'NIS', 'NISN', 'Nama Lengkap', 'L/P', 'Kelas', 'Tempat Lahir', 'Tanggal Lahir', 'Alamat', 'Orang Tua/Wali', 'No. Telepon', 'Status'];
         foreach ($headers as $idx => $h) {
             $cell = $sheet->getCell([$idx + 1, 4]);
             $cell->setValue($h);
@@ -396,23 +353,29 @@ class StudentController extends Controller
 
         $rowNum = 5;
         foreach ($students as $i => $student) {
-            $ttl = trim(($student->birth_place ?? '') . ($student->birth_date ? ', ' . $student->birth_date->format('d-m-Y') : ''));
-            $sheet->fromArray([
-                $i + 1,
+            $values = [
                 $student->nis,
-                $student->nisn ?? '-',
+                $student->nisn,
                 $student->full_name,
                 $student->gender,
-                $student->activeClassAssignment?->classroom?->name ?? '-',
-                $ttl !== '' ? $ttl : '-',
-                $student->parent_name ?? '-',
-                $student->parent_phone ?? '-',
+                $student->activeClassAssignment?->classroom?->name,
+                $student->birth_place,
+                $student->birth_date?->format('d-m-Y'),
+                $student->address,
+                $student->parent_name,
+                $student->parent_phone,
                 $student->is_active ? 'Aktif' : 'Nonaktif',
-            ], null, "A{$rowNum}");
+            ];
+
+            $sheet->setCellValue([1, $rowNum], $i + 1);
+            foreach ($values as $col => $value) {
+                // Explicit text keeps leading zeros and stops names starting with "=" becoming formulas.
+                $sheet->setCellValueExplicit([$col + 2, $rowNum], (string) $value, DataType::TYPE_STRING);
+            }
             $rowNum++;
         }
 
-        foreach (range('A', 'J') as $col) {
+        foreach (range('A', 'L') as $col) {
             $sheet->getColumnDimension($col)->setAutoSize(true);
         }
 

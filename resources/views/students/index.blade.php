@@ -376,7 +376,7 @@
                     <button @click="importModal = false" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="h-5 w-5"></i></button>
                 </div>
 
-                <p class="text-xs text-slate-600">Gunakan template resmi agar kolom sesuai. QR Code unik akan dibuat otomatis untuk setiap peserta didik baru.</p>
+                <p class="text-xs text-slate-600">Gunakan template atau hasil Export Excel. Kolom dikenali dari judulnya (NIS dan Nama Lengkap wajib). Siswa dengan NIS/NISN yang sama akan diperbarui; siswa baru otomatis mendapat QR Code.</p>
                 <a href="{{ route('students.template') }}" class="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#087F5B] hover:underline">
                     <i data-lucide="download" class="h-4 w-4"></i> Unduh Template Excel (.xlsx)
                 </a>
