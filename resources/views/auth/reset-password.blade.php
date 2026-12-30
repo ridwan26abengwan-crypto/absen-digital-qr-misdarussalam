@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="flex min-h-screen items-center justify-center bg-[#F5F8F7] p-6 islamic-pattern-subtle">
-    <div class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl">
+    <div data-enter class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl">
         <h1 class="text-xl font-extrabold text-[#17365D]">Buat Kata Sandi Baru</h1>
         <p class="mt-1 text-xs text-slate-500">Masukkan kata sandi baru minimal 8 karakter untuk akun {{ $school->card_header_title }}.</p>
 
