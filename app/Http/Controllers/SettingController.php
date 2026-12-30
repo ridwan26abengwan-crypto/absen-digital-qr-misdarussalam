@@ -214,11 +214,13 @@ class SettingController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'username' => ['required', 'string', 'max:60', 'alpha_dash', 'unique:users,username'],
+            'username' => ['required', 'string', 'max:60', 'regex:/^[\pL\pN\s._-]+$/u', 'unique:users,username'],
             'email' => ['required', 'email', 'max:120', 'unique:users,email'],
             'role_id' => ['required', 'exists:roles,id'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'otp_enabled' => ['nullable', 'boolean'],
+        ], [
+            'username.regex' => 'Username hanya boleh berisi huruf, angka, spasi, titik (.), tanda hubung (-), atau garis bawah (_).',
         ]);
 
         $user = User::create([
@@ -240,12 +242,14 @@ class SettingController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'username' => ['required', 'string', 'max:60', 'alpha_dash', Rule::unique('users', 'username')->ignore($user->id)],
+            'username' => ['required', 'string', 'max:60', 'regex:/^[\pL\pN\s._-]+$/u', Rule::unique('users', 'username')->ignore($user->id)],
             'email' => ['required', 'email', 'max:120', Rule::unique('users', 'email')->ignore($user->id)],
             'role_id' => ['required', 'exists:roles,id'],
             'password' => ['nullable', 'string', 'min:8'],
             'is_active' => ['nullable', 'boolean'],
             'otp_enabled' => ['nullable', 'boolean'],
+        ], [
+            'username.regex' => 'Username hanya boleh berisi huruf, angka, spasi, titik (.), tanda hubung (-), atau garis bawah (_).',
         ]);
 
         $data = [

@@ -236,26 +236,23 @@ class StudentController extends Controller
 
         AuditLogService::record('student.deleted', "Menghapus peserta didik {$name} (NIS: {$nis})", $student, $student->toArray());
 
-        $student->delete();
+        $student->forceDelete();
 
         return redirect()->route('students.index')->with('success', "Peserta didik {$name} berhasil dihapus.");
     }
 
     public function destroyAll(): RedirectResponse
     {
-        $count = Student::count();
+        $count = Student::withTrashed()->count();
 
         if ($count === 0) {
             return redirect()->route('students.index')->with('error', 'Tidak ada data peserta didik untuk dihapus.');
         }
 
         DB::transaction(function () {
-            \App\Models\QrCode::where('is_active', true)->update([
-                'is_active' => false,
-                'revoked_at' => now(),
-            ]);
-            StudentClassAssignment::where('is_active', true)->update(['is_active' => false]);
-            Student::query()->delete();
+            \App\Models\QrCode::query()->delete();
+            StudentClassAssignment::query()->delete();
+            Student::withTrashed()->forceDelete();
         });
 
         AuditLogService::record('student.deleted_all', "Menghapus seluruh data peserta didik ({$count} siswa).");

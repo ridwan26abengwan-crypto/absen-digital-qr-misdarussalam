@@ -124,21 +124,14 @@
                 <p style="margin:0;"><strong><u>{{ $parentName }}</u></strong></p>
             </td>
             <td>
-                <p style="margin:0;">Pinangsari, {{ $printedAt->translatedFormat('d F Y') }}</p>
-                <p style="margin:0;">Mengetahui, Kepala Madrasah / Wali Kelas</p>
+                <p style="margin:0;">Subang, {{ $printedAt->translatedFormat('d F Y') }}</p>
+                <p style="margin:0;">Mengetahui, Kepala MI Darussalam,</p>
                 <br><br><br><br>
                 <p style="margin:0;"><strong><u>{{ $school->headmaster_name ?? 'Kepala Madrasah' }}</u></strong></p>
                 @if($school->headmaster_nip)
-                    <p style="margin:2px 0 0 0; font-size:9.5pt;">NIP. {{ $school->headmaster_nip }}</p>
+                    <p style="margin:2px 0 0 0; font-size:10pt;">NIP. {{ $school->headmaster_nip }}</p>
                 @endif
             </td>
-        </tr>
-    </table>
-
-    <table class="arsip" style="width:100%; border-collapse:collapse;">
-        <tr>
-            <td>Arsip Sistem Absensi Digital {{ $school->card_header_title }}</td>
-            <td style="text-align:right;">Dicetak: {{ $printedAt->translatedFormat('d/m/Y H:i') }} WIB</td>
         </tr>
     </table>
 </body>

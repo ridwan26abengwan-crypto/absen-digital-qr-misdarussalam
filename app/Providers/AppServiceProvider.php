@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -24,6 +25,16 @@ class AppServiceProvider extends ServiceProvider
     {
         Carbon::setLocale('id');
         Paginator::useTailwind();
+
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
+
+        if (! $this->app->runningInConsole() && request()->getHost()) {
+            config([
+                'app.url' => request()->getSchemeAndHttpHost() . request()->getBaseUrl(),
+            ]);
+        }
 
         View::composer(['layouts.app', 'layouts.guest'], function ($view) {
             if (! Schema::hasTable('school_settings')) {

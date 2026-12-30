@@ -6,6 +6,7 @@ use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LeaveLetterController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OfficialLetterController;
 use App\Http\Controllers\QrCodeController;
 use App\Http\Controllers\ScanController;
 use App\Http\Controllers\SettingController;
@@ -111,10 +112,41 @@ Route::middleware('auth')->group(function () {
         Route::get('/absensi/rekap-laporan/pdf', [AttendanceController::class, 'exportReportPdf'])->name('attendance.reports.pdf');
         Route::get('/absensi/rekap-laporan/excel', [AttendanceController::class, 'exportReportExcel'])->name('attendance.reports.excel');
 
-        // Pembuatan Surat Izin (Admin & Guru)
-        Route::middleware('role:admin,guru')->group(function () {
+        // Pengajuan & Persetujuan Surat Izin (Guru -> Admin -> Kepala Madrasah)
+        Route::middleware('role:admin,kepala_madrasah,guru')->group(function () {
             Route::get('/surat-izin', [LeaveLetterController::class, 'index'])->name('leaveLetters.index');
+            Route::get('/surat-izin/{leaveLetter}/pdf', [LeaveLetterController::class, 'downloadPdf'])->name('leaveLetters.pdf');
+        });
+
+        Route::middleware('role:admin,guru')->group(function () {
+            Route::post('/surat-izin/ajukan', [LeaveLetterController::class, 'submitRequest'])->name('leaveLetters.request');
+        });
+
+        Route::middleware('role:admin,kepala_madrasah')->group(function () {
+            Route::post('/surat-izin/{leaveLetter}/tolak', [LeaveLetterController::class, 'reject'])->name('leaveLetters.reject');
+        });
+
+        Route::middleware('role:admin')->group(function () {
             Route::post('/surat-izin/cetak', [LeaveLetterController::class, 'generate'])->name('leaveLetters.generate');
+            Route::post('/surat-izin/{leaveLetter}/setujui-admin', [LeaveLetterController::class, 'approveAdmin'])->name('leaveLetters.approveAdmin');
+        });
+
+        Route::middleware('role:kepala_madrasah')->group(function () {
+            Route::post('/surat-izin/{leaveLetter}/setujui-kepala', [LeaveLetterController::class, 'approveHeadmaster'])->name('leaveLetters.approveHeadmaster');
+        });
+
+        // Surat Resmi Kepala Madrasah (SP 1-3, Penugasan Operator, Bimtek, Panggilan Wali)
+        Route::middleware('role:admin,kepala_madrasah,guru')->group(function () {
+            Route::get('/surat-resmi', [OfficialLetterController::class, 'index'])->name('officialLetters.index');
+            Route::get('/surat-resmi/{officialLetter}/cetak', [OfficialLetterController::class, 'show'])->name('officialLetters.show');
+        });
+
+        Route::middleware('role:kepala_madrasah')->group(function () {
+            Route::post('/surat-resmi', [OfficialLetterController::class, 'store'])->name('officialLetters.store');
+        });
+
+        Route::middleware('role:admin')->group(function () {
+            Route::post('/surat-resmi/{officialLetter}/kirim-guru', [OfficialLetterController::class, 'forwardToTeacher'])->name('officialLetters.forward');
         });
 
         // Settings (Admin only)

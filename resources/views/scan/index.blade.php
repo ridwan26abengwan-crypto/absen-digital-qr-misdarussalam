@@ -96,6 +96,14 @@
                         </div>
                         <p class="mt-3 text-sm font-bold">Kamera Siap Diaktifkan</p>
                         <p class="mt-1 max-w-xs text-xs text-slate-300">Tekan tombol "Aktifkan Kamera" lalu arahkan Kartu Absensi Digital ke kamera.</p>
+
+                        <template x-if="!isSecureContext">
+                            <div class="mt-3 max-w-md rounded-xl border border-amber-300/40 bg-amber-500/15 px-3.5 py-2.5 text-[11px] text-amber-100">
+                                <p class="font-bold">Akses kamera live memerlukan HTTPS atau localhost.</p>
+                                <p class="mt-1">Buka lewat <a :href="'https://' + window.location.host + window.location.pathname" class="underline font-bold text-white">mode HTTPS</a> atau gunakan tombol <strong>Foto Kamera / Gambar QR</strong> di bawah.</p>
+                            </div>
+                        </template>
+
                         <p x-show="cameraError" x-text="cameraError" class="mt-3 rounded-xl bg-rose-500/20 px-3 py-2 text-xs text-rose-200" x-cloak></p>
                     </div>
 
@@ -104,6 +112,20 @@
                         <div class="scan-laser h-0.5 w-full bg-gradient-to-r from-transparent via-[#D6AD55] to-transparent"></div>
                     </div>
                 </div>
+
+                <!-- Photo / File QR Fallback (works on HTTP & HTTPS) -->
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#087F5B]/25 bg-[#EAF5EF] px-4 py-3">
+                    <div class="text-xs">
+                        <p class="font-extrabold text-[#17365D]">Scan Lewat Foto Kamera HP / Gambar QR</p>
+                        <p class="text-[11px] text-slate-600">Alternatif instan jika kamera live diblokir di koneksi HTTP.</p>
+                    </div>
+                    <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#087F5B] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#066347]">
+                        <i data-lucide="camera" class="h-4 w-4"></i>
+                        <span>Ambil Foto / Pilih QR</span>
+                        <input type="file" accept="image/*" capture="environment" class="hidden" @change="scanImageFile($event)">
+                    </label>
+                </div>
+                <div id="qr-file-reader" class="hidden"></div>
 
                 <!-- Manual Input Fallback -->
                 <div class="rounded-2xl border border-slate-200 bg-[#F5F8F7] p-4">
@@ -242,6 +264,7 @@ function qrScannerApp() {
         lastScannedAt: 0,
         liveFeed: [],
         voiceEnabled: true,
+        isSecureContext: window.isSecureContext || ['localhost', '127.0.0.1'].includes(window.location.hostname),
 
         async init() {
             if (window.Html5Qrcode) {
@@ -324,6 +347,33 @@ function qrScannerApp() {
 
             await this.sendScan(payload);
             this.manualInput = '';
+        },
+
+        async scanImageFile(event) {
+            const file = event.target?.files?.[0];
+            if (!file || !window.Html5Qrcode) return;
+
+            this.cameraError = '';
+            this.processing = true;
+            try {
+                const fileScanner = new window.Html5Qrcode('qr-file-reader');
+                const decodedToken = await fileScanner.scanFile(file, false);
+                await fileScanner.clear();
+                await this.sendScan({ token: decodedToken, classroom_id: this.classroomId || null });
+            } catch (err) {
+                this.lastResult = {
+                    ok: false,
+                    code: 'QR_TIDAK_TERBACA',
+                    title: 'QR TIDAK TERBACA',
+                    message: 'Pastikan foto QR Code jelas dan tidak buram lalu coba lagi.',
+                    student: null,
+                    attendance: null
+                };
+                this.playTone(false);
+            } finally {
+                this.processing = false;
+                event.target.value = '';
+            }
         },
 
         async sendScan(payload) {

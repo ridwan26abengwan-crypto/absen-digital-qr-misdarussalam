@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Beranda') - {{ $schoolSetting->card_header_title ?? 'MIS DARUSSALAM' }} Absensi Digital</title>
+    @if(!empty($schoolSetting?->logo_path))
+        <link rel="icon" href="{{ asset('storage/' . $schoolSetting->logo_path) }}">
+        <link rel="apple-touch-icon" href="{{ asset('storage/' . $schoolSetting->logo_path) }}">
+    @else
+        <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2317365D'/%3E%3Cpath d='M32 9L38 24L53 30L38 36L32 51L26 36L11 30L26 24Z' fill='%23087F5B' stroke='%23D6AD55' stroke-width='2'/%3E%3C/svg%3E">
+    @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
@@ -57,7 +63,7 @@
     <!-- Left Sidebar -->
     <aside
         :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-        class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-[#17365D] text-white shadow-2xl transition-transform duration-300 ease-in-out lg:static lg:shrink-0 no-print"
+        class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-[#17365D] text-white shadow-2xl transition-transform duration-300 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:shrink-0 no-print"
     >
         <!-- Brand Header -->
         <div class="relative overflow-hidden border-b border-white/10 px-5 py-5 islamic-pattern">
@@ -135,10 +141,14 @@
                         <i data-lucide="file-bar-chart-2" class="h-4.5 w-4.5"></i>
                         <span>Rekapitulasi Absensi</span>
                     </a>
-                    @if($currentUser?->hasRole(['admin', 'guru']))
+                    @if($currentUser?->hasRole(['admin', 'kepala_madrasah', 'guru']))
                         <a href="{{ route('leaveLetters.index') }}" class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium transition {{ request()->routeIs('leaveLetters.*') ? 'bg-[#087F5B] text-white shadow-md' : 'text-slate-200 hover:bg-white/10 hover:text-white' }}">
                             <i data-lucide="file-signature" class="h-4.5 w-4.5"></i>
-                            <span>Pembuatan Surat Izin</span>
+                            <span>{{ $currentUser->isGuru() ? 'Pengajuan Surat Izin' : 'Persetujuan Surat Izin' }}</span>
+                        </a>
+                        <a href="{{ route('officialLetters.index') }}" class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium transition {{ request()->routeIs('officialLetters.*') ? 'bg-[#087F5B] text-white shadow-md' : 'text-slate-200 hover:bg-white/10 hover:text-white' }}">
+                            <i data-lucide="scroll-text" class="h-4.5 w-4.5"></i>
+                            <span>{{ $currentUser->isKepalaMadrasah() ? 'Buat Surat Resmi' : ($currentUser->isAdmin() ? 'Surat Resmi Kepsek' : 'Surat Tugas & Info') }}</span>
                         </a>
                     @endif
                 </div>
@@ -207,10 +217,10 @@
     </aside>
 
     <!-- Main Workspace -->
-    <div class="flex min-w-0 flex-1 flex-col">
+    <div class="flex min-h-screen min-w-0 flex-1 flex-col">
         <!-- Top Header -->
         <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md no-print">
-            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div class="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
                 <div class="flex items-center gap-3">
                     <button @click="sidebarOpen = true" class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#17365D] hover:bg-[#EAF5EF] lg:hidden" aria-label="Buka Menu">
                         <i data-lucide="menu" class="h-5 w-5"></i>
@@ -317,7 +327,7 @@
         </header>
 
         <!-- Toast Flash Messages -->
-        <div class="px-4 pt-4 sm:px-6 no-print">
+        <div class="mx-auto w-full max-w-[1440px] px-4 pt-4 sm:px-6 lg:px-8 no-print">
             @if(session('success'))
                 <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 6000)" x-transition class="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-[#EAF5EF] px-4 py-3 text-sm font-medium text-[#087F5B] shadow-sm">
                     <div class="flex items-center gap-2.5">
@@ -354,13 +364,15 @@
         </div>
 
         <!-- Page Content -->
-        <main class="flex-1 px-4 pb-10 pt-2 sm:px-6 animate-page-enter">
+        <main class="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-10 pt-4 sm:px-6 lg:px-8 animate-page-enter">
             @yield('content')
         </main>
 
         <!-- Footer -->
-        <footer class="border-t border-slate-200/70 bg-white/80 px-6 py-3 text-center text-xs text-slate-500 no-print">
-            &copy; {{ date('Y') }} <span class="font-semibold text-[#17365D]">{{ $schoolSetting->school_name ?? 'MIS DARUSSALAM WANASARI' }}</span> &bull; {{ $schoolSetting->tagline ?? 'Madrasah Digital, Disiplin, dan Berkarakter Islami' }}
+        <footer class="border-t border-slate-200/70 bg-white/80 no-print">
+            <div class="mx-auto w-full max-w-[1440px] px-4 py-3 text-center text-xs text-slate-500 sm:px-6 lg:px-8">
+                &copy; {{ date('Y') }} <span class="font-semibold text-[#17365D]">{{ $schoolSetting->school_name ?? 'MIS DARUSSALAM WANASARI' }}</span> &bull; {{ $schoolSetting->tagline ?? 'Madrasah Digital, Disiplin, dan Berkarakter Islami' }}
+            </div>
         </footer>
     </div>
 </div>

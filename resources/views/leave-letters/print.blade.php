@@ -156,28 +156,22 @@
         </div>
 
         <!-- Blok Tanda Tangan -->
-        <div class="mt-12 grid grid-cols-2 gap-10 text-center text-[11pt]">
+        <div class="mt-10 grid grid-cols-2 gap-10 text-center text-[11pt]">
             <div>
                 <p>&nbsp;</p>
                 <p>Orang Tua / Wali Peserta Didik,</p>
-                <div class="h-20"></div>
+                <div class="h-18"></div>
                 <p class="font-bold underline underline-offset-2">{{ $parentName }}</p>
             </div>
             <div>
-                <p>Pinangsari, {{ $printedAt->translatedFormat('d F Y') }}</p>
-                <p>Mengetahui, Kepala Madrasah / Wali Kelas</p>
-                <div class="h-20"></div>
+                <p>Subang, {{ $printedAt->translatedFormat('d F Y') }}</p>
+                <p>Mengetahui, Kepala MI Darussalam,</p>
+                <div class="h-18"></div>
                 <p class="font-bold underline underline-offset-2">{{ $school->headmaster_name ?? 'Kepala Madrasah' }}</p>
                 @if($school->headmaster_nip)
-                    <p class="text-[10pt]">NIP. {{ $school->headmaster_nip }}</p>
+                    <p class="mt-1 text-[10pt]">NIP. {{ $school->headmaster_nip }}</p>
                 @endif
             </div>
-        </div>
-
-        <!-- Catatan Arsip Digital -->
-        <div class="mt-14 border-t border-slate-200 pt-2 text-[8.5pt] text-slate-500 flex justify-between">
-            <span>Arsip Sistem Absensi Digital {{ $school->card_header_title }}</span>
-            <span>Dicetak: {{ $printedAt->translatedFormat('d/m/Y H:i') }} WIB</span>
         </div>
     </div>
 </body>

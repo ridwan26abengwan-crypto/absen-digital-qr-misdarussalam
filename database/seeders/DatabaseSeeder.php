@@ -86,16 +86,16 @@ class DatabaseSeeder extends Seeder
         );
 
         // 4. Initial Users (Admin & Kepala Madrasah)
-        $adminPassword = env('SEED_ADMIN_PASSWORD', 'Darussalam@2026');
+        $adminPassword = env('SEED_ADMIN_PASSWORD', 'Darussalam26');
         $kepalaPassword = env('SEED_KEPALA_PASSWORD', 'KepalaMI@2026');
         $guruPassword = env('SEED_GURU_PASSWORD', 'GuruMI@2026');
 
         User::firstOrCreate(
-            ['email' => 'admin@misdarussalam.sch.id'],
+            ['email' => 'misdarussalam26@gmail.com'],
             [
                 'role_id' => $adminRole->id,
                 'name' => 'Operator MIS Darussalam',
-                'username' => 'admin',
+                'username' => 'MIS DARUSSALAM',
                 'password' => Hash::make($adminPassword),
                 'is_active' => true,
                 'otp_enabled' => false,

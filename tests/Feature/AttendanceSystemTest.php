@@ -28,8 +28,8 @@ class AttendanceSystemTest extends TestCase
     {
         // Admin login
         $resAdmin = $this->post('/login', [
-            'login' => 'admin@misdarussalam.sch.id',
-            'password' => 'Darussalam@2026',
+            'login' => 'misdarussalam26@gmail.com',
+            'password' => 'Darussalam26',
         ]);
         $resAdmin->assertRedirect('/dashboard');
         $this->get('/dashboard')->assertOk()->assertSee('Dashboard Admin');
@@ -71,14 +71,14 @@ class AttendanceSystemTest extends TestCase
     {
         // Trigger 5 failed attempts -> 6th blocked with rate limit message
         for ($i = 0; $i < 5; $i++) {
-            $this->post('/login', ['login' => 'admin', 'password' => 'wrongpass']);
+            $this->post('/login', ['login' => 'MIS DARUSSALAM', 'password' => 'wrongpass']);
         }
-        $blocked = $this->post('/login', ['login' => 'admin', 'password' => 'Darussalam@2026']);
+        $blocked = $this->post('/login', ['login' => 'MIS DARUSSALAM', 'password' => 'Darussalam26']);
         $blocked->assertSessionHasErrors('login');
 
         // Clear rate limiter by using fresh email + enabling OTP
         AttendanceSetting::current()->update(['require_admin_otp' => true]);
-        $admin = User::where('username', 'admin')->firstOrFail();
+        $admin = User::where('username', 'MIS DARUSSALAM')->firstOrFail();
         $admin->update(['otp_enabled' => true]);
 
         $this->actingAs($admin);
@@ -87,7 +87,7 @@ class AttendanceSystemTest extends TestCase
 
     public function test_student_crud_with_unique_nis_nisn_and_auto_qr(): void
     {
-        $admin = User::where('username', 'admin')->firstOrFail();
+        $admin = User::where('username', 'MIS DARUSSALAM')->firstOrFail();
         $classroom = Classroom::firstOrFail();
 
         $this->actingAs($admin)->withSession(['otp_verified' => true]);
@@ -129,7 +129,7 @@ class AttendanceSystemTest extends TestCase
 
     public function test_teacher_and_classroom_crud(): void
     {
-        $admin = User::where('username', 'admin')->firstOrFail();
+        $admin = User::where('username', 'MIS DARUSSALAM')->firstOrFail();
         $activeYear = SchoolYear::active();
         $this->actingAs($admin)->withSession(['otp_verified' => true]);
 
@@ -162,7 +162,7 @@ class AttendanceSystemTest extends TestCase
 
     public function test_qr_regeneration_revokes_old_qr_and_scanner_prevents_duplicates(): void
     {
-        $admin = User::where('username', 'admin')->firstOrFail();
+        $admin = User::where('username', 'MIS DARUSSALAM')->firstOrFail();
         $student = Student::firstOrFail();
         $oldQr = $student->activeQrCode;
 
@@ -206,7 +206,7 @@ class AttendanceSystemTest extends TestCase
 
     public function test_manual_attendance_and_reports_pdf_and_excel_exports(): void
     {
-        $admin = User::where('username', 'admin')->firstOrFail();
+        $admin = User::where('username', 'MIS DARUSSALAM')->firstOrFail();
         $student = Student::firstOrFail();
         $classroom = $student->activeClassAssignment->classroom;
 
@@ -258,10 +258,22 @@ class AttendanceSystemTest extends TestCase
         $this->get('/absensi/riwayat')->assertOk()->assertSee('Demam ringan');
         $this->get('/pengaturan/absensi')->assertOk()->assertSee('Asia/Jakarta');
         $this->get('/pengaturan/akun')->assertOk()->assertSee('Manajemen Akun');
+        $this->put("/pengaturan/akun/{$admin->id}", [
+            'name' => $admin->name,
+            'username' => 'MIS DARUSSALAM',
+            'email' => 'operator.baru@misdarussalam.sch.id',
+            'role_id' => $admin->role_id,
+            'is_active' => 1,
+        ])->assertRedirect();
+        $this->assertDatabaseHas('users', [
+            'id' => $admin->id,
+            'username' => 'MIS DARUSSALAM',
+            'email' => 'operator.baru@misdarussalam.sch.id',
+        ]);
         $this->get('/pengaturan/keamanan')->assertOk()->assertSee('Catatan Audit Sistem');
 
-        // Pembuatan Surat Izin (HTML & PDF + Sync Attendance)
-        $this->get('/surat-izin')->assertOk()->assertSee('Formulir Surat Izin Resmi');
+        // Pembuatan Surat Izin Langsung oleh Admin (HTML & PDF + Sync Attendance)
+        $this->get('/surat-izin')->assertOk()->assertSee('Persetujuan Tahap 1 (Admin)');
         $todayStr = now('Asia/Jakarta')->toDateString();
         $this->post('/surat-izin/cetak', [
             'student_id' => $student->id,
@@ -279,16 +291,91 @@ class AttendanceSystemTest extends TestCase
             'status' => 'Izin',
         ]);
 
-        $pdfLetter = $this->post('/surat-izin/cetak', [
-            'student_id' => $student->id,
-            'letter_type' => 'izin_sakit',
-            'letter_number' => '421.2/008/MIS-DS/XII/2026',
-            'start_date' => $todayStr,
-            'reason' => 'Sakit demam',
-            'format' => 'pdf',
-        ]);
-        $pdfLetter->assertOk();
-        $this->assertStringContainsString('application/pdf', (string) $pdfLetter->headers->get('content-type'));
+        // Guru Pengajuan -> Admin Setujui -> Kepala Madrasah Setujui -> Guru Unduh PDF
+        $guru = User::where('email', 'alisya@misdarussalam.sch.id')->firstOrFail();
+        $kepala = User::where('email', 'kepala@misdarussalam.sch.id')->firstOrFail();
+        $guruStudent = Student::whereHas('activeClassAssignment.classroom', fn ($q) => $q->where('grade_level', 1))->firstOrFail();
+
+        $this->actingAs($guru);
+        $this->get('/surat-izin')->assertOk()->assertSee('Ajukan Surat Izin');
+        $this->post('/surat-izin/ajukan', [
+            'student_id' => $guruStudent->id,
+            'parent_name' => 'Bapak Ahmad Fauzi',
+            'reason' => 'Keperluan keluarga mendadak',
+        ])->assertRedirect('/surat-izin');
+
+        $leaveReq = \App\Models\LeaveLetter::where('requested_by', $guru->id)->latest('id')->firstOrFail();
+        $this->assertEquals('pending_admin', $leaveReq->status);
+
+        // Guru cannot approve, direct-print, or download PDF while pending
+        $this->post("/surat-izin/{$leaveReq->id}/setujui-admin")->assertForbidden();
+        $this->post("/surat-izin/{$leaveReq->id}/setujui-kepala")->assertForbidden();
+        $this->post('/surat-izin/cetak', [])->assertForbidden();
+        $this->get("/surat-izin/{$leaveReq->id}/pdf")->assertForbidden();
+
+        // Kepala Madrasah cannot approve before Admin
+        $this->actingAs($kepala);
+        $this->post("/surat-izin/{$leaveReq->id}/setujui-kepala")->assertStatus(422);
+
+        // Step 1: Admin approves -> status becomes pending_headmaster (PDF still blocked for Guru)
+        $this->actingAs($admin)->withSession(['otp_verified' => true]);
+        $this->post("/surat-izin/{$leaveReq->id}/setujui-admin")->assertRedirect();
+        $this->assertEquals('pending_headmaster', $leaveReq->fresh()->status);
+
+        $this->actingAs($guru);
+        $this->get("/surat-izin/{$leaveReq->id}/pdf")->assertForbidden();
+
+        // Step 2: Kepala Madrasah approves -> status becomes approved -> Guru downloads PDF
+        $this->actingAs($kepala);
+        $this->get('/surat-izin')->assertOk()->assertSee('Persetujuan Tahap Akhir (Kepala Madrasah)');
+        $this->post("/surat-izin/{$leaveReq->id}/setujui-kepala", ['sync_attendance' => 1])->assertRedirect();
+        $this->assertEquals('approved', $leaveReq->fresh()->status);
+
+        $this->actingAs($guru);
+        $guruPdf = $this->get("/surat-izin/{$leaveReq->id}/pdf");
+        $guruPdf->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $guruPdf->headers->get('content-type'));
+
+        $this->actingAs($admin)->withSession(['otp_verified' => true]);
+
+        // Kepala Madrasah buat surat resmi -> dikirim ke Admin -> Admin kirim ke Guru -> Guru unduh PDF
+        $this->actingAs($kepala);
+        $this->get('/surat-resmi')->assertOk()->assertSee('Formulir Surat Resmi Kepala Madrasah');
+        $this->post('/surat-resmi', [
+            'category' => 'tugas_bimtek',
+            'letter_number' => '421.2/SK-001/MIS-DS/XII/2026',
+            'subject' => 'Surat Tugas Bimtek Kurikulum Merdeka',
+            'recipient_name' => 'Ustadzah Alisya Rahmah, S.Pd.I',
+            'recipient_position' => 'Wali Kelas I',
+            'event_date' => $todayStr,
+            'event_time' => '08.00 WIB',
+            'event_location' => 'Aula Kemenag Subang',
+            'body' => 'Ditugaskan mengikuti Bimtek Kurikulum Merdeka.',
+        ])->assertRedirect('/surat-resmi');
+
+        $official = \App\Models\OfficialLetter::latest('id')->firstOrFail();
+        $this->assertEquals('sent_to_admin', $official->status);
+
+        // Guru cannot view before Admin forwards it
+        $this->actingAs($guru);
+        $this->get("/surat-resmi/{$official->id}/cetak")->assertForbidden();
+
+        // Admin forwards letter to Guru account
+        $this->actingAs($admin)->withSession(['otp_verified' => true]);
+        $this->get('/surat-resmi')->assertOk()->assertSee('421.2/SK-001/MIS-DS/XII/2026');
+        $this->post("/surat-resmi/{$official->id}/kirim-guru", [
+            'target_user_id' => $guru->id,
+        ])->assertRedirect();
+        $this->assertEquals('sent_to_teacher', $official->fresh()->status);
+
+        // Guru can now view & download PDF
+        $this->actingAs($guru);
+        $this->get('/surat-resmi')->assertOk()->assertSee('421.2/SK-001/MIS-DS/XII/2026');
+        $officialPdf = $this->get("/surat-resmi/{$official->id}/cetak?format=pdf");
+        $officialPdf->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $officialPdf->headers->get('content-type'));
+
+        $this->actingAs($admin)->withSession(['otp_verified' => true]);
 
         // Delete all attendance history (Admin only)
         $this->delete('/absensi/riwayat/hapus-semua')->assertRedirect();

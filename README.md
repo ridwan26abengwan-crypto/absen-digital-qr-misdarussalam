@@ -98,9 +98,13 @@ Sistem Informasi Absensi Digital Peserta Didik Berbasis QR Code untuk **MIS Daru
      php artisan serve
      ```
      Buka di browser: `http://127.0.0.1:8000`
-   - **Melalui XAMPP Apache:**
-     Pastikan Apache & MySQL aktif di XAMPP Control Panel, lalu buka:
-     `http://localhost/absensi-digital/public`
+   - **Melalui XAMPP Apache (Laptop & Jaringan Wi-Fi / HP):**
+     Pastikan **Apache** & **MySQL** aktif di XAMPP Control Panel, lalu buka:
+     - Dari laptop ini: `http://localhost/absensi-digital/public` (atau `http://localhost/absensi-digital`)
+     - Dari HP / laptop lain di jaringan Wi-Fi yang sama (ganti sesuai IPv4 Wi-Fi aktif, misal `192.168.70.104`):
+       `http://192.168.70.104/absensi-digital/public`
+     - Untuk cek IPv4 Wi-Fi saat pindah jaringan, jalankan `ipconfig` di CMD/PowerShell dan lihat bagian **Wireless LAN adapter Wi-Fi → IPv4 Address**.
+     - Pastikan **Windows Defender Firewall** mengizinkan `httpd.exe` (Apache) pada jaringan Private/Public agar perangkat lain bisa terhubung.
 
 ---
 
@@ -110,7 +114,7 @@ Segera ubah kata sandi melalui menu **Pengaturan > Manajemen Akun** setelah logi
 
 | Peran | Email / Username | Password Default |
 |---|---|---|
-| **Admin / Operator** | `admin@misdarussalam.sch.id` / `admin` | `Darussalam@2026` |
+| **Admin / Operator** | `misdarussalam26@gmail.com` / `MIS DARUSSALAM` | `Darussalam26` |
 | **Kepala Madrasah** | `kepala@misdarussalam.sch.id` / `kepalamadrasah` | `KepalaMI@2026` |
 | **Guru / Wali Kelas I** | `alisya@misdarussalam.sch.id` / `guru1` | `GuruMI@2026` |
 
