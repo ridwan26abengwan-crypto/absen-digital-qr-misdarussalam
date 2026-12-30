@@ -20,6 +20,7 @@
         "alpinejs": "^3.17.6",
         "chart.js": "^4.6.3",
         "html5-qrcode": "^2.3.9",
-        "lucide": "^1.91.0"
+        "lucide": "^1.91.0",
+        "motion": "^15.0.3"
     }
 }

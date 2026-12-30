@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="flex min-h-screen items-center justify-center bg-[#F5F8F7] p-6 islamic-pattern-subtle">
-    <div class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl">
+    <div data-enter class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl">
         <a href="{{ route('login') }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#087F5B] hover:underline">
             <i data-lucide="arrow-left" class="h-4 w-4"></i> Kembali ke Login
         </a>

@@ -10,7 +10,7 @@
         style="background: linear-gradient(135deg, #0E2440 0%, #114357 52%, #065F46 100%);"
     >
         <!-- Header Brand -->
-        <div class="relative z-10 flex items-center gap-4">
+        <div data-enter data-enter-x="-28" class="relative z-10 flex items-center gap-4">
             @if(!empty($school->logo_path))
                 <img src="{{ asset('storage/' . $school->logo_path) }}" alt="Logo Madrasah" class="h-14 w-14 rounded-2xl bg-white object-contain p-1.5 shadow-lg ring-2 ring-[#D6AD55]">
             @else
@@ -27,7 +27,7 @@
 
         <!-- Central Illustration -->
         <div class="relative z-10 my-6 flex flex-col items-center text-center">
-            <div class="w-full max-w-md overflow-hidden rounded-3xl border-2 border-[#D6AD55]/60 bg-white/10 p-1.5 shadow-2xl">
+            <div data-enter class="w-full max-w-md overflow-hidden rounded-3xl border-2 border-[#D6AD55]/60 bg-white/10 p-1.5 shadow-2xl">
                 <img
                     src="{{ asset('images/madrasah-login-hero.jpg') }}"
                     alt="Guru Madrasah membimbing siswa dan siswi MIS Darussalam dengan Absensi QR Code"
@@ -35,7 +35,7 @@
                 >
             </div>
 
-            <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <div data-enter class="mt-5 flex flex-wrap items-center justify-center gap-3">
                 <div class="flex items-center gap-2 rounded-full border border-white/25 bg-[#091A30]/80 px-3.5 py-1.5 shadow-sm">
                     <x-illustrations.student-boy class="h-7 w-7" />
                     <span class="text-xs font-bold text-white">Siswa Berpeci</span>
@@ -48,7 +48,7 @@
         </div>
 
         <!-- Bottom Tagline Box (High Contrast) -->
-        <div class="relative z-10 rounded-2xl border border-[#D6AD55]/40 bg-[#091A30]/75 p-4 backdrop-blur-xs">
+        <div data-enter class="relative z-10 rounded-2xl border border-[#D6AD55]/40 bg-[#091A30]/75 p-4 backdrop-blur-xs">
             <p class="text-base font-extrabold text-white sm:text-lg">
                 "{{ $school->tagline }}"
             </p>
@@ -58,7 +58,7 @@
 
     <!-- Right Column: Clean High-Contrast Login Form -->
     <div class="flex flex-1 items-center justify-center bg-[#E8F0EC] p-6 sm:p-10 lg:w-[48%]">
-        <div class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-2xl shadow-[#0E2440]/10">
+        <div data-enter data-enter-x="28" class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-2xl shadow-[#0E2440]/10">
             <div class="mb-7">
                 <div class="inline-flex items-center gap-2 rounded-full border border-[#087F5B]/25 bg-[#EAF5EF] px-3 py-1 text-xs font-extrabold text-[#065F46]">
                     <i data-lucide="qr-code" class="h-3.5 w-3.5 text-[#087F5B]"></i>

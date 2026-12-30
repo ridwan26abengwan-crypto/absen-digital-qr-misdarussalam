@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="flex min-h-screen items-center justify-center bg-[#F5F8F7] p-6 islamic-pattern-subtle">
-    <div class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl">
+    <div data-enter class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl">
         <div class="text-center">
             <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#17365D] text-[#D6AD55] shadow-md">
                 <i data-lucide="shield-alert" class="h-7 w-7"></i>
