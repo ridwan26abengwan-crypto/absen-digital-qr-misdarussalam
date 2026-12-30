@@ -267,6 +267,9 @@ function qrScannerApp() {
         isSecureContext: window.isSecureContext || ['localhost', '127.0.0.1'].includes(window.location.hostname),
 
         async init() {
+            // Some browsers load their voice list lazily; asking early makes it ready for the first scan.
+            window.speechSynthesis?.getVoices();
+
             if (window.Html5Qrcode) {
                 try {
                     this.cameras = await window.Html5Qrcode.getCameras();
@@ -431,6 +434,33 @@ function qrScannerApp() {
             } catch (e) {}
         },
 
+        // Speech engines may spell out ALL-CAPS words letter by letter, so names are read in title case.
+        spokenName(name) {
+            return String(name)
+                .toLowerCase()
+                .replace(/(^|\s)(m|muh|moh|mhd)(\.\s*|\s+)/g, '$1muhammad ')
+                .replace(/(^|[\s.-])\p{L}/gu, (match) => match.toUpperCase())
+                .trim();
+        },
+
+        // "Kelas III" or "Kelas 3A" is read as "Kelas tiga" / "Kelas tiga A".
+        spokenClass(classroom) {
+            const words = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam'];
+            const romans = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 };
+
+            return String(classroom ?? '').replace(
+                /\b(VI|IV|V|III|II|I|[1-6])(?:[\s-]?([A-H]))?\b/i,
+                (match, grade, group) => words[romans[grade.toUpperCase()] ?? Number(grade)] + (group ? ` ${group.toUpperCase()}` : '')
+            );
+        },
+
+        // Android reports Indonesian as "in_ID", other platforms as "id-ID".
+        indonesianVoice() {
+            const voices = window.speechSynthesis.getVoices().filter(v => /^(id|in)([-_]|$)/i.test(v.lang));
+
+            return voices.find(v => /google|natural|online/i.test(v.name)) ?? voices[0];
+        },
+
         speakAnnouncement(data) {
             if (!this.voiceEnabled || typeof window.speechSynthesis === 'undefined') return;
 
@@ -442,9 +472,9 @@ function qrScannerApp() {
                     const statusText = data.attendance.status === 'Terlambat'
                         ? 'tercatat hadir terlambat'
                         : 'tercatat hadir';
-                    text = `Terima kasih, ${data.student.full_name}, ${data.student.classroom}, ${statusText}.`;
+                    text = `Terima kasih, ${this.spokenName(data.student.full_name)}. ${this.spokenClass(data.student.classroom)}, ${statusText}.`;
                 } else if (data.code === 'SISWA_SUDAH_ABSEN' && data.student) {
-                    text = `Maaf, ${data.student.full_name} sudah absen hari ini.`;
+                    text = `Maaf, ${this.spokenName(data.student.full_name)}, sudah absen hari ini.`;
                 } else if (data.title) {
                     text = data.title.toLowerCase();
                 }
@@ -453,12 +483,11 @@ function qrScannerApp() {
 
                 const utter = new SpeechSynthesisUtterance(text);
                 utter.lang = 'id-ID';
-                utter.rate = 1.0;
-                utter.pitch = 1.05;
+                utter.rate = 0.9;
+                utter.pitch = 1.0;
 
-                const voices = window.speechSynthesis.getVoices();
-                const idVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('id'));
-                if (idVoice) utter.voice = idVoice;
+                const voice = this.indonesianVoice();
+                if (voice) utter.voice = voice;
 
                 setTimeout(() => {
                     window.speechSynthesis.speak(utter);
